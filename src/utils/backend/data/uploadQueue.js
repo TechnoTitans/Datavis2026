@@ -1,4 +1,5 @@
-import { refreshTable } from './dataAccessor.js'
+import { getTableAccessor } from './dataAccessor.js'
+import { periodicUpdate } from './dataSync.js'
 
 import { notifyData } from './dataEvents.js'
 import { createScanStorage } from '../indexedDB/scanStorage.js'
@@ -101,7 +102,11 @@ export function createUploader({
         }
       }
       result.remaining = (await listPending()).length
-      if (result.uploaded) await Promise.allSettled([refreshTable('match_data'), refreshTable('unconfirmed_data')])
+      if (result.uploaded) {
+        getTableAccessor('match_data')
+        getTableAccessor('unconfirmed_data')
+        await Promise.allSettled([periodicUpdate().ready])
+      }
       return result
     })().finally(() => { flight = undefined })
     return flight
@@ -125,13 +130,13 @@ export function createUploader({
     currentRun = run
     return run
   }
-  return { saveScan, saveMutation, listScans, listPending, uploadPending, periodicUpload, stopPeriodicUpload: () => currentRun?.stop() }
+  return { saveScan, saveMutation, listScans, listPending,
+    periodicUpload, stopPeriodicUpload: () => currentRun?.stop() }
 }
 
 export const uploader = createUploader()
 export const saveScan = input => uploader.saveScan(input)
 export const listScans = () => uploader.listScans()
-export const uploadPending = () => uploader.uploadPending()
 export const periodicUpload = options => uploader.periodicUpload(options)
 export const stopPeriodicUpload = () => uploader.stopPeriodicUpload()
 
@@ -139,7 +144,7 @@ export const listPending = () => uploader.listPending()
 export const saveMutation = (type, payload) => uploader.saveMutation(type, payload)
 
 async function submit(entry) {
-  await uploadPending()
+  await periodicUpload().ready
   const pending = (await listPending()).find(item => item.scoutingId === entry.scoutingId)
   return { queued: Boolean(pending), lastError: pending?.lastError }
 }

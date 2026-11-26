@@ -17,6 +17,7 @@ const TeamSelector = ({
   selectedTeams,
   onTeamToggle,
   onClearAll,
+  onSelectAll,
   title = "Select Teams",
   showByDefault = false
 }) => {
@@ -57,6 +58,11 @@ const TeamSelector = ({
             </div>
             
             <div className="selection-actions">
+              {onSelectAll && (
+                <button type="button" onClick={onSelectAll} className="action-btn select-all">
+                  Select All
+                </button>
+              )}
               <button onClick={onClearAll} className="action-btn clear-all">
                 Clear All
               </button>
@@ -94,6 +100,7 @@ TeamSelector.propTypes = {
   selectedTeams: PropTypes.arrayOf(PropTypes.string).isRequired,
   onTeamToggle: PropTypes.func.isRequired,
   onClearAll: PropTypes.func.isRequired,
+  onSelectAll: PropTypes.func,
   title: PropTypes.string,
   showByDefault: PropTypes.bool
 }

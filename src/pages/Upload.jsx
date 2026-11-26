@@ -162,7 +162,7 @@ function Upload() {
 
   const handleManualInput = () => {
     if (manualInput.trim()) {
-      parseQRData(manualInput.trim())
+      parseQRData(manualInput)
       setManualInput('')
     }
   }
@@ -326,12 +326,14 @@ function Upload() {
             <p><strong>Match:</strong> {parsedData._matchNumber}</p>
             <p><strong>Scouting ID:</strong> {parsedData['Scouting ID']}</p>
             {MATCH_FIELDS.map(field => (
-              <p key={field.key}>
+              <p
+                key={field.key}
+                style={field.key === 'Notes' ? { whiteSpace: 'pre-wrap' } : undefined}
+              >
                 <strong>{field.key}:</strong> {parsedData[field.key] == null ? 'null' : String(parsedData[field.key])}
               </p>
             ))}
-            
-            {parsedData['No Show'] !== undefined && <p><strong>No Show:</strong> {String(parsedData['No Show'])}</p>}
+
             <button 
               onClick={uploadToUnconfirmed}
               className="upload-button"

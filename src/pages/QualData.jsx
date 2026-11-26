@@ -1,36 +1,16 @@
 import { useMemo, useState } from 'react'
 import { useDataTable } from '../hooks/useAppData.js'
 import { useTeamData } from '../hooks/useScoutingData.js'
-import { useSelectedTeams } from '../hooks/usePreferences.js'
+import { useTeamSelection } from '../hooks/useTeamSelection.js'
 import TeamSelector from '../components/TeamSelector'
 import Loading from '../components/Loading'
 
 function QualData() {
-  const [selectedTeams, setSelectedTeams] = useSelectedTeams('selectedTeamsQualData', [])
+  const { selectedTeams, toggleTeam, clearTeams, selectionLabel } =
+    useTeamSelection('selectedTeamsQualData')
   const { allTeams } = useTeamData(selectedTeams, false)
   const { rows: qualRows, loading: loading, error } = useDataTable('qual_data')
   const [matchFilter, setMatchFilter] = useState('')
-
-  const handleTeamToggle = (teamNumber) => {
-    const teamStr = String(teamNumber)
-    setSelectedTeams(prev => {
-      if (prev.includes(teamStr)) {
-        return prev.filter(t => t !== teamStr)
-      } else {
-        return [...prev, teamStr]
-      }
-    })
-  }
-
-  const clearAllTeams = () => {
-    setSelectedTeams([])
-  }
-
-  const getTeamDisplayText = () => {
-    if (selectedTeams.length === 0) return 'No Teams'
-    if (selectedTeams.length === 1) return `Team ${selectedTeams[0]}`
-    return `${selectedTeams.length} Teams`
-  }
 
 
 
@@ -63,14 +43,14 @@ function QualData() {
       <TeamSelector
         allTeams={allTeams}
         selectedTeams={selectedTeams}
-        onTeamToggle={handleTeamToggle}
-        onClearAll={clearAllTeams}
+        onTeamToggle={toggleTeam}
+        onClearAll={clearTeams}
         title="Select Teams to View"
       />
 
       <div className="team-data-section">
         <div className="team-data-header">
-          <h2>Qual Data for {getTeamDisplayText()}</h2>
+          <h2>Qual Data for {selectionLabel}</h2>
           <div className="filter-row">
             <label className="filter-label">
               Filter match:

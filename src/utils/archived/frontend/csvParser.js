@@ -1,9 +1,8 @@
 import { coerceValue } from '../../frontend/matchRecord.js'
-import { getFieldByColumn, MATCH_METADATA_FIELDS } from '../../../constants/matchSchema.js'
+import { MATCH_FIELDS } from '../../../constants/matchSchema.js'
 
 export const coerceCsvValue = (header, raw) => {
-  const field = getFieldByColumn(header)
-  if (MATCH_METADATA_FIELDS.includes(field) && (raw == null || String(raw).trim() === '')) return null
+  const field = MATCH_FIELDS.find(field => field.key === header)
   if (header === 'Use Data') return coerceValue('bool', raw)
   if (!field) return typeof raw === 'string' ? raw.trim() : raw
   return coerceValue(field.type, raw)

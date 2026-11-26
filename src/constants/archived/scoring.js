@@ -45,6 +45,14 @@ export const FIELDS_TO_SHOW = [
 export const MAX_MATCHES = 125
 
 export const TEAM_COLORS = [
-  "#3366cc", "#e53935", "#43a047", "#fbc02d", "#8e24aa", 
-  "#00838f", "#f57c00", "#6d4c41", "#3949ab", "#c62828"
+  '#3366cc',
+  '#e53935',
+  '#43a047',
+  '#fbc02d',
+  '#8e24aa',
+  '#00838f',
+  '#f57c00',
+  '#6d4c41',
+  '#3949ab',
+  '#c62828',
 ]

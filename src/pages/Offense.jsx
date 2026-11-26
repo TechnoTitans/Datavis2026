@@ -1,8 +1,10 @@
+import MatchFieldCells from '../components/MatchFieldCells'
+import { getMatchDisplayFields } from '../constants/matchDisplayConfig.js'
 import { useMemo, useState } from 'react'
 import TeamSelector from '../components/TeamSelector'
 import Loading from '../components/Loading'
 import { useTeamData, useQualData } from '../hooks/useScoutingData.js'
-import { useSelectedTeams } from '../hooks/usePreferences.js'
+import { useTeamSelection } from '../hooks/useTeamSelection.js'
 import { checkCycleOutliers } from '../utils/frontend/scoutingMetrics.js'
 import {
   extractKeywordLinesForTeam,
@@ -16,6 +18,8 @@ import {
   teamFromMatchRow,
 } from '../utils/frontend/scoutingMetrics'
 
+const DISPLAY_FIELDS = getMatchDisplayFields('offense')
+
 const ROLE_COPY = {
   shoot: { label: 'Shoots', className: 'role-badge-shoot' },
   ferry: { label: 'Ferries', className: 'role-badge-ferry' },
@@ -24,15 +28,6 @@ const ROLE_COPY = {
 }
 
 const FERRY_KEYWORD = 'ferry'
-
-const handleTeamToggle = (setSelectedTeams) => (teamNumber) => {
-  const teamStr = String(teamNumber)
-  setSelectedTeams(prev => {
-    const current = Array.isArray(prev) ? prev.map(String) : []
-    if (current.includes(teamStr)) return current.filter(team => team !== teamStr)
-    return [...current, teamStr]
-  })
-}
 
 const getMatchKey = (row, idx, team) =>
   `${team}-${String(row?.['Scouting ID'] ?? 'no-id')}-${idx}`
@@ -153,13 +148,11 @@ function ShooterTeamCard({ team, matchRows, qualRows, keyword, matchLoading, qua
                     <thead>
                       <tr>
                         <th>Include</th>
-                        <th className="sticky-column">Match</th>
-                        <th>Scouter</th>
-                        <th>Cycles</th>
-                        <th>Tier</th>
-                        <th>Fuel range</th>
-                        <th>Optimistic</th>
-                        <th>Notes</th>
+                        {DISPLAY_FIELDS.map(field => (
+                          <th key={field.key} className={field.className}>
+                            {field.label || field.key}
+                          </th>
+                        ))}
                       </tr>
                     </thead>
                       <tbody>
@@ -173,17 +166,12 @@ function ShooterTeamCard({ team, matchRows, qualRows, keyword, matchLoading, qua
                               onChange={() => toggleMatch(getMatchKey(entry.row, idx, team))}
                             />
                           </td>
-                          <td className="sticky-column">{entry.matchLabel}</td>
-                          <td>{entry.row['Scouter Name'] || entry.row._scouterName || '—'}</td>
-                          <td>{formatNumber(entry.metrics.cycleCount, 0)}</td>
-                          <td>{entry.metrics.tier ?? '—'}</td>
-                          <td>{formatRange(entry.metrics.fuelRange)}</td>
-                          <td>{formatRange(entry.metrics.optimisticRange)}</td>
-                          <td className="wrap-cell">
-                            {entry.notes
-                              ? <KeywordText text={entry.notes} keyword={keyword} />
-                              : (entry.metrics.paintedLocationMap ? 'Shooting zone mapped' : '—')}
-                          </td>
+                          <MatchFieldCells
+                            fields={DISPLAY_FIELDS}
+                            row={entry.row}
+                            page="offense"
+                            keyword={keyword}
+                          />
                         </tr>
                       ))}
                     </tbody>
@@ -272,19 +260,15 @@ function ShooterTeamCard({ team, matchRows, qualRows, keyword, matchLoading, qua
 }
 
 function Offense() {
-  const [selectedTeams, setSelectedTeams] = useSelectedTeams('selectedTeamsShooterFerry', [])
-  const safeSelected = useMemo(
-    () => (Array.isArray(selectedTeams) ? selectedTeams.map(String) : []),
-    [selectedTeams],
-  )
-  const { allTeams: matchTeams, matchRows, loading: matchLoading, error: matchError } = useTeamData(safeSelected, true)
+  const { selectedTeams, toggleTeam, clearTeams } = useTeamSelection('selectedTeamsShooterFerry')
+  const { allTeams: matchTeams, matchRows, loading: matchLoading, error: matchError } = useTeamData(selectedTeams, true)
   const { rows: qualRows, teams: qualTeams, loading: qualLoading, error: qualError } = useQualData()
 
   const allTeams = useMemo(
     () => mergeTeamLists(matchTeams, qualTeams),
     [matchTeams, qualTeams],
   )
-  const orderedTeams = useMemo(() => orderedTeamIds(safeSelected), [safeSelected])
+  const orderedTeams = useMemo(() => orderedTeamIds(selectedTeams), [selectedTeams])
 
   const matchRowsByTeam = useMemo(() => {
     const grouped = new Map(orderedTeams.map(team => [team, []]))
@@ -317,9 +301,9 @@ function Offense() {
 
       <TeamSelector
         allTeams={allTeams}
-        selectedTeams={safeSelected}
-        onTeamToggle={handleTeamToggle(setSelectedTeams)}
-        onClearAll={() => setSelectedTeams([])}
+        selectedTeams={selectedTeams}
+        onTeamToggle={toggleTeam}
+        onClearAll={clearTeams}
         title="Filter teams"
         showByDefault
       />

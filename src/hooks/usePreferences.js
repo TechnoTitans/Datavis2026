@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 
 /**
  * Custom hook for managing localStorage with React state
- * @param {string} key - localStorage key
+ * @param {string} key - localStorage key; omit to keep state only in memory
  * @param {any} defaultValue - Default value if no stored value exists
  * @param {Function} parser - Function to parse stored value (default: JSON.parse)
  * @param {Function} serializer - Function to serialize value (default: JSON.stringify)
@@ -11,7 +11,7 @@ import { useState, useEffect } from 'react'
 export const useLocalStorage = (key, defaultValue, parser = JSON.parse, serializer = JSON.stringify) => {
   const [value, setValue] = useState(() => {
     try {
-      const stored = localStorage.getItem(key)
+      const stored = key == null ? null : localStorage.getItem(key)
       return stored ? parser(stored) : defaultValue
     } catch (e) {
       console.warn(`Error parsing localStorage key "${key}":`, e)
@@ -21,7 +21,7 @@ export const useLocalStorage = (key, defaultValue, parser = JSON.parse, serializ
 
   useEffect(() => {
     try {
-      if (value !== undefined && value !== null) {
+      if (key != null && value !== undefined && value !== null) {
         localStorage.setItem(key, serializer(value))
       }
     } catch (e) {

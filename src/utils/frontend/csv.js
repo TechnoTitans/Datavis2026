@@ -1,6 +1,6 @@
 import { getCsvHeaders } from './matchRecord.js'
 
-export const objectsToCSV = (rows, headers) => {
+const objectsToCSV = (rows, headers) => {
   const csvLines = []
 
   csvLines.push(headers.map(h => escapeCSVField(h)).join(','))

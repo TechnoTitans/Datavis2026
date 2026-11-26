@@ -1,13 +1,11 @@
 import { parseMatchNumber, parseTeamNumber } from './matchRecord.js'
-import { CYCLE_COLUMNS, DEFENSE_ACTIONS, DEFENSE_RATING_COLUMNS, PENALTY_COLUMNS } from '../../constants/matchSchema.js'
+import { CYCLE_COLUMNS, DEFENSE_ACTIONS, DEFENSE_RATING_COLUMNS, PENALTY_COLUMNS } from '../../constants/matchDisplayConfig.js'
 
-export { DEFENSE_ACTIONS, DEFENSE_RATING_COLUMNS, PENALTY_COLUMNS } from '../../constants/matchSchema.js'
+export { DEFENSE_ACTIONS } from '../../constants/matchDisplayConfig.js'
 
-export const POINTS_PER_FUEL = 1
+const TIER_COLUMNS = ['Tier']
 
-export const TIER_COLUMNS = ['Tier', 'Shooter Tier', 'Shooting Tier', 'Shot Tier', 'Fuel Tier']
-
-export const TIER_RANGES = {
+const TIER_RANGES = {
   1: [0, 20],
   2: [21, 40],
   3: [41, 60],
@@ -62,7 +60,7 @@ export const getPenaltyValue = (row) => {
   return parsed > 0
 }
 
-export const didPlayDefense = (row) => {
+const didPlayDefense = (row) => {
   const rating = getDefenseRatingValue(row)
 
   const hasCheckedAction = DEFENSE_ACTIONS.some(action => {
@@ -75,7 +73,7 @@ export const didPlayDefense = (row) => {
   return hasCheckedAction || hasPositiveRating
 }
 
-export const mean = (values) => {
+const mean = (values) => {
   const nums = (values || []).filter(value => typeof value === 'number' && Number.isFinite(value))
   if (nums.length === 0) return null
   return nums.reduce((sum, value) => sum + value, 0) / nums.length
@@ -94,7 +92,7 @@ export const formatRange = (range, digits = 1) => {
 }
 
 // Reads a tier (1, 2, or 3) from a row. Accepts "2", "T2", "Tier 2".
-export const parseTier = (row) => {
+const parseTier = (row) => {
   for (const column of TIER_COLUMNS) {
     const value = row?.[column]
     if (value == null) continue
@@ -105,7 +103,7 @@ export const parseTier = (row) => {
 }
 
 // cycles 5, tier 2 -> { low: 105, high: 200 }
-export const optimisticRange = (cycleCount, tier) => {
+const optimisticRange = (cycleCount, tier) => {
   const range = TIER_RANGES[Number(tier)]
   const cycles = Number(cycleCount)
   if (!range || cycleCount == null || !Number.isFinite(cycles)) return null
@@ -113,14 +111,14 @@ export const optimisticRange = (cycleCount, tier) => {
 }
 
 // tier 2 -> { low: 21, high: 40 }
-export const tierRange = (tier) => {
+const tierRange = (tier) => {
   const range = TIER_RANGES[Number(tier)]
   return range ? { low: range[0], high: range[1] } : null
 }
 
 // Averages lows and highs separately. Rows with no valid range are skipped.
 // 50-70 and 105-200 -> 77.5 - 135
-export const averageRange = (ranges) => {
+const averageRange = (ranges) => {
   const valid = (ranges || []).filter(Boolean)
   if (valid.length === 0) return null
   return {
@@ -150,7 +148,7 @@ export const teamsFromQualRow = (row) => {
 
 export const qualRowHasTeam = (row, team) => teamsFromQualRow(row).includes(String(team))
 
-export const isRealNote = (value) => {
+const isRealNote = (value) => {
   if (value == null) return false
   const normalized = String(value).trim().toLowerCase()
   if (!normalized) return false
@@ -168,7 +166,7 @@ export const isEmptyDefenseText = (value) => {
 
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-export const textMatchesKeyword = (text, keyword) => {
+const textMatchesKeyword = (text, keyword) => {
   const raw = String(keyword || '').trim()
   if (!raw) return false
   const haystack = String(text || '')
@@ -181,7 +179,7 @@ export const textMatchesKeyword = (text, keyword) => {
   return new RegExp(escapeRegExp(raw), 'i').test(haystack)
 }
 
-export const lineMatchesKeywordForTeam = (line, keyword, team) => {
+const lineMatchesKeywordForTeam = (line, keyword, team) => {
   if (!textMatchesKeyword(line, keyword)) return false
   const numbers = String(line).match(/\b\d{2,5}\b/g) || []
   if (numbers.length === 0) return true
@@ -196,11 +194,11 @@ export const extractKeywordLinesForTeam = (text, keyword, team) => {
     .trim()
 }
 
-export const textMatchesKeywordForTeam = (text, keyword, team) => {
+const textMatchesKeywordForTeam = (text, keyword, team) => {
   return extractKeywordLinesForTeam(text, keyword, team).length > 0
 }
 
-export const qualRowMatchesKeyword = (row, keyword, team) => {
+const qualRowMatchesKeyword = (row, keyword, team) => {
   const fields = [row?.defense, row?.strategies, row?.misc]
   if (team == null || String(team).trim() === '') {
     return fields.some(field => textMatchesKeyword(field, keyword))
@@ -231,7 +229,7 @@ export const splitKeywordMatches = (text, keyword) => {
   }))
 }
 
-export const getShotRaw = (row) => {
+const getShotRaw = (row) => {
   for (const column of CYCLE_COLUMNS) {
     const candidate = row?.[column]
     if (candidate == null) continue
@@ -242,7 +240,7 @@ export const getShotRaw = (row) => {
   return null
 }
 
-export const parseCoordinates = (raw) => {
+const parseCoordinates = (raw) => {
   if (raw == null) return []
   const text = String(raw).trim()
   if (!text || text.toLowerCase() === 'null') return []
@@ -259,50 +257,22 @@ export const parseCoordinates = (raw) => {
     .filter(Boolean)
 }
 
-export const looksLikeLocationMap = (coords) => {
+const looksLikeLocationMap = (coords) => {
   if (!Array.isArray(coords) || coords.length < 12) return false
   const unique = new Set(coords.map(coord => `${coord.x},${coord.y}`))
   if (unique.size < 12) return false
   return unique.size / coords.length >= 0.75
 }
 
-const parseFuelFromNotes = (notes) => {
-  const text = noteText(notes)
-  if (!text) return null
-
-  const patterns = [
-    /(\d+(?:\.\d+)?)\s*fuel(?:s| balls?)?\b/i,
-    /\bfuel(?:s)?\s*(?:count|scored|scored:)?\s*[:=]?\s*(\d+(?:\.\d+)?)/i,
-  ]
-
-  for (const pattern of patterns) {
-    const match = text.match(pattern)
-    if (match) {
-      const value = Number(match[1])
-      if (Number.isFinite(value)) return value
-    }
-  }
-
-  return null
-}
-
 const isTruthyFlag = (value) => value === true || value === 'true' || value === 1 || value === '1'
 
 export const parseCycleAndFuel = (row) => {
-  const explicitFuel = toNumber(
-    row?.['Fuel Count'] ?? row?.['Average Fuel'] ?? row?.['Avg Fuel'] ?? row?.fuel,
-  )
-  const notesFuel = parseFuelFromNotes(row?.Notes)
   const raw = getShotRaw(row)
   const coords = parseCoordinates(raw)
   const numericOnly = raw != null && coords.length === 0 ? toNumber(raw) : null
   const paintedLocationMap = looksLikeLocationMap(coords)
   const shotCount = coords.length > 0 && !paintedLocationMap ? coords.length : null
   const cycleCount = numericOnly != null && numericOnly >= 0 ? numericOnly : shotCount
-  const fuelCount = explicitFuel ?? notesFuel ?? shotCount
-  const cycleSource = numericOnly != null ? 'numeric' : shotCount != null ? 'shots' : null
-  const fuelSource = explicitFuel != null ? 'field' : notesFuel != null ? 'notes' : shotCount != null ? 'shots' : null
-  const independentFuel = fuelSource === 'field' || fuelSource === 'notes'
   const shoots = Boolean(
     (cycleCount != null && cycleCount > 0) ||
     coords.length > 0 ||
@@ -314,38 +284,17 @@ export const parseCycleAndFuel = (row) => {
   const range = optimisticRange(cycleCount, tier)
   const fuelRange = tierRange(tier)
 
-  let optimistic = null
-  let optimisticMode = null
-  if (cycleCount != null && fuelCount != null && independentFuel) {
-    optimistic = cycleCount * fuelCount
-    optimisticMode = 'cycles_times_fuel'
-  } else if (fuelCount != null) {
-    optimistic = fuelCount * POINTS_PER_FUEL
-    optimisticMode = 'fuel_points'
-  } else if (cycleCount != null) {
-    optimistic = cycleCount * POINTS_PER_FUEL
-    optimisticMode = 'cycle_points'
-  }
-
   return {
-    coords,
     paintedLocationMap,
-    shotCount: coords.length,
     cycleCount,
-    fuelCount,
-    cycleSource,
-    fuelSource,
-    independentFuel,
     shoots,
     tier,
     optimisticRange: range,
     fuelRange,
-    optimistic,
-    optimisticMode,
   }
 }
 
-export const matchDefenseRating = (row) => {
+const matchDefenseRating = (row) => {
   const explicit = getDefenseRatingValue(row)
   if (explicit != null) return explicit
   const ratings = DEFENSE_ACTIONS
@@ -365,7 +314,6 @@ export const summarizeDefense = (teamRows) => {
       didCount: didValues.length,
       does: didValues.length > 0,
       average: mean(values),
-      averageWhenDoing: mean(didValues),
       max: values.length ? Math.max(...values) : null,
     }
   })
@@ -409,7 +357,6 @@ export const summarizeDefense = (teamRows) => {
     actions,
     penalties,
     generalAverage: mean(generalValues),
-    doesAnyDefense: actions.some(action => action.does) || includedRows.length > 0,
     binary: binaryActions,
     scale: generalScale,
   }
@@ -430,26 +377,10 @@ export const summarizeShooter = (teamRows, qualRows = [], keyword = 'ferry', tea
   const ferries = ferryNotes.length > 0 || ferryQual.length > 0
 
   const cycleAvg = mean(parsedRows.map(entry => entry.metrics.cycleCount))
-  const fuelAvg = mean(parsedRows.map(entry => entry.metrics.fuelCount))
-  const independentFuel = parsedRows.some(entry => entry.metrics.independentFuel && entry.metrics.fuelCount != null)
-
   // Average of the per-row ranges (lows and highs averaged separately)
   const avgOptimisticRange = averageRange(parsedRows.map(entry => entry.metrics.optimisticRange))
   const tierAvg = mean(parsedRows.map(entry => entry.metrics.tier))
   const fuelRange = averageRange(parsedRows.map(entry => entry.metrics.fuelRange))
-
-  let optimistic = null
-  let optimisticMode = null
-  if (cycleAvg != null && fuelAvg != null && independentFuel) {
-    optimistic = cycleAvg * fuelAvg
-    optimisticMode = 'cycles_times_fuel'
-  } else if (fuelAvg != null) {
-    optimistic = fuelAvg * POINTS_PER_FUEL
-    optimisticMode = 'fuel_points'
-  } else if (cycleAvg != null) {
-    optimistic = cycleAvg * POINTS_PER_FUEL
-    optimisticMode = 'cycle_points'
-  }
 
   let role = 'neither'
   if (shoots && ferries) role = 'both'
@@ -465,13 +396,9 @@ export const summarizeShooter = (teamRows, qualRows = [], keyword = 'ferry', tea
     ferries,
     role,
     cycleAvg,
-    fuelAvg,
-    independentFuel,
     tierAvg,
     fuelRange,
     optimisticRange: avgOptimisticRange,
-    optimistic,
-    optimisticMode,
     locationMapOnly: parsedRows.some(entry => entry.metrics.paintedLocationMap) && cycleAvg == null,
   }
 }
@@ -495,7 +422,7 @@ export const mergeTeamLists = (...lists) => {
 }
 
 export const noShowStatus = (row) => {
-  const value = row['No Show'] ?? row['No Show?'] ?? row.NoShow ?? row.no_show
+  const value = row['No Show']
   if (value == null || value === '') return null
   if (value === true || value === 1 || ['true', '1'].includes(String(value).toLowerCase())) return true
   if (value === false || value === 0 || ['false', '0'].includes(String(value).toLowerCase())) return false

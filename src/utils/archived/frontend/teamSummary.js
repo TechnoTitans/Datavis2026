@@ -1,4 +1,4 @@
-import { SCORING_LEVELS, CORAL_LEVELS, ALGAE_LEVELS } from '../../../constants/scoring.js'
+import { SCORING_LEVELS, CORAL_LEVELS, ALGAE_LEVELS } from '../../../constants/archived/scoring.js'
 
 /**
  * Calculate team summary statistics

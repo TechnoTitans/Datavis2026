@@ -75,7 +75,6 @@ export function getTableAccessor(table = 'match_data') {
 export const dataAccessor = getTableAccessor()
 export const pullAllRows = () => dataAccessor.pullAllRows()
 export const readTable = table => getTableAccessor(table).pullAllRows()
-export const refreshTable = table => getTableAccessor(table).refresh()
 /** Non-table resources (picklist boards and TBA lookups) share the same cache lifecycle. */
 export async function readResource(key, loader, { refresh = false } = {}) {
   const cacheKey = `${project}:resource:${key}`

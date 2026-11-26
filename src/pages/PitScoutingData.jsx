@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTeamSelection } from '../hooks/useTeamSelection.js'
 import { useDataTable } from '../hooks/useAppData.js'
 
 const FIELDS = [
@@ -139,9 +140,7 @@ function TeamCard({ team, row }) {
 function PitScoutingData() {
   const { rows: rows, loading: loading, error } = useDataTable('pit_scouting_data')
   const [search, setSearch] = useState('')
-  const [selectedTeams, setSelectedTeams] = useState([])
-
-
+  const { selectedTeams, toggleTeam, clearTeams, selectionLabel } = useTeamSelection()
 
   const allTeams = useMemo(() => {
     const seen = new Set()
@@ -156,20 +155,6 @@ function PitScoutingData() {
     if (!term) return allTeams
     return allTeams.filter(t => String(t).includes(term))
   }, [allTeams, search])
-
-  const handleTeamToggle = (team) => {
-    setSelectedTeams(prev =>
-      prev.includes(team) ? prev.filter(t => t !== team) : [...prev, team]
-    )
-  }
-
-  const clearAll = () => setSelectedTeams([])
-
-  const getDisplayText = () => {
-    if (selectedTeams.length === 0) return 'No Teams'
-    if (selectedTeams.length === 1) return `Team ${selectedTeams[0]}`
-    return `${selectedTeams.length} Teams`
-  }
 
   if (error) return <p role="alert">{error}</p>
 
@@ -192,9 +177,9 @@ function PitScoutingData() {
             />
           </div>
           <div className="selection-actions">
-            <span className="selected-count">{getDisplayText()} selected</span>
+            <span className="selected-count">{selectionLabel} selected</span>
             {selectedTeams.length > 0 && (
-              <button className="action-btn" onClick={clearAll}>
+              <button className="action-btn" onClick={clearTeams}>
                 Clear All
               </button>
             )}
@@ -211,11 +196,11 @@ function PitScoutingData() {
               filteredTeams.map(team => (
                 <div
                   key={team}
-                  className={`team-checkbox${selectedTeams.includes(team) ? ' selected' : ''}`}
-                  onClick={() => handleTeamToggle(team)}
+                  className={`team-checkbox${selectedTeams.includes(String(team)) ? ' selected' : ''}`}
+                  onClick={() => toggleTeam(team)}
                   role="button"
                   tabIndex={0}
-                  onKeyDown={e => e.key === 'Enter' && handleTeamToggle(team)}
+                  onKeyDown={e => e.key === 'Enter' && toggleTeam(team)}
                 >
                   <span className="team-number">{team}</span>
                   <span className="checkmark">✓</span>

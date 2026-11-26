@@ -1,6 +1,6 @@
 // React subscriptions and app-wide sync lifecycle. Storage and transport stay in backend utilities.
 import { useCallback, useEffect, useState } from 'react'
-import { readTable, refreshTable, subscribeData } from '../utils/backend/data/dataAccessor.js'
+import { readTable, subscribeData } from '../utils/backend/data/dataAccessor.js'
 import { uploader } from '../utils/backend/data/uploadQueue.js'
 import { periodicUpdate, stopPeriodicUpdate } from '../utils/backend/data/dataSync.js'
 
@@ -23,7 +23,7 @@ export function useDataTable(table, enabled = true) {
     void load()
     return () => { active = false; unsubscribe() }
   }, [table, enabled])
-  const reload = useCallback(() => refreshTable(table), [table])
+  const reload = useCallback(() => periodicUpdate().ready, [])
   return { ...state, reload }
 }
 

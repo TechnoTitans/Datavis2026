@@ -1,6 +1,6 @@
 import { executeWithPermission } from '../utils/frontend/permissions'
 import { useTeamData } from '../hooks/useScoutingData.js'
-import { useSelectedTeams } from '../hooks/usePreferences.js'
+import { useTeamSelection } from '../hooks/useTeamSelection.js'
 import TeamSelector from '../components/TeamSelector'
 import Loading from '../components/Loading'
 import MissingMatches from '../components/MissingMatches'
@@ -9,24 +9,9 @@ import { noShowStatus } from '../utils/frontend/scoutingMetrics.js'
 import { toast } from 'sonner'
 
 function Data() {
-  const [selectedTeams, setSelectedTeams] = useSelectedTeams('selectedTeamsAnalysis', [])
-  const safeSelectedTeams = Array.isArray(selectedTeams) ? selectedTeams : []
-  const { allTeams, matchRows, loading, error } = useTeamData(safeSelectedTeams, false)
-
-  const handleTeamToggle = (teamNumber) => {
-    const teamStr = String(teamNumber)
-    setSelectedTeams(prev => {
-      if (prev.includes(teamStr)) {
-        return prev.filter(t => t !== teamStr)
-      } else {
-        return [...prev, teamStr]
-      }
-    })
-  }
-
-  const clearAllTeams = () => {
-    setSelectedTeams([])
-  }
+  const { selectedTeams, toggleTeam, clearTeams, selectionLabel } =
+    useTeamSelection('selectedTeamsAnalysis')
+  const { allTeams, matchRows, loading, error } = useTeamData(selectedTeams, false)
 
   const handleUseDataChange = async (scoutingId, checked) => {
     console.log('handleUseDataChange called:', { scoutingId, checked })
@@ -55,12 +40,6 @@ function Data() {
     }
   }
 
-  const getTeamDisplayText = () => {
-    if (selectedTeams.length === 0) return 'No Teams'
-    if (selectedTeams.length === 1) return `Team ${selectedTeams[0]}`
-    return `${selectedTeams.length} Teams`
-  }
-
   const EXCLUDED_COLUMNS = ['Use Data', 'team', 'Scouting ID', 'Shot Coordinates', 'No Show', 'No Show?', 'NoShow', 'no_show']
 
   if (error) return <p role="alert">{error}</p>
@@ -73,13 +52,13 @@ function Data() {
       <TeamSelector
         allTeams={allTeams}
         selectedTeams={selectedTeams}
-        onTeamToggle={handleTeamToggle}
-        onClearAll={clearAllTeams}
+        onTeamToggle={toggleTeam}
+        onClearAll={clearTeams}
         title="Select Teams to View"
       />
 
       <div style={{ marginTop: '2rem' }}>
-        <h2>Matches for {getTeamDisplayText()}</h2>
+        <h2>Matches for {selectionLabel}</h2>
         {loading ? (
           <Loading message="Loading matches..." />
         ) : matchRows.length === 0 ? (

@@ -1,16 +1,16 @@
-export const THEME_STORAGE_KEY = 'datavisTheme'
+const THEME_STORAGE_KEY = 'datavisTheme'
 
 const VALID_THEMES = new Set(['light', 'dark'])
 
-export const getStoredTheme = () => {
+const getStoredTheme = () => {
   if (typeof window === 'undefined') return null
   const stored = localStorage.getItem(THEME_STORAGE_KEY)
   return VALID_THEMES.has(stored) ? stored : null
 }
 
-export const getPreferredTheme = () => getStoredTheme() || 'light'
+const getPreferredTheme = () => getStoredTheme() || 'light'
 
-export const applyTheme = (theme) => {
+const applyTheme = (theme) => {
   if (typeof document === 'undefined') return 'light'
 
   const resolvedTheme = VALID_THEMES.has(theme) ? theme : 'light'

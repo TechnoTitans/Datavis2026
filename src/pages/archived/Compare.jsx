@@ -7,9 +7,15 @@ import TeamSelector from '../../components/TeamSelector'
 import { useSelectedTeams, useLocalStorage } from '../../hooks/usePreferences.js'
 import { calculateTeamSummary } from '../../utils/archived/frontend/teamSummary.js'
 import { useCompareData } from '../../hooks/archived/useCompareData.js'
-import { EVENT_KEY } from '../../constants/scoring'
-import { COMPARE_FIELDS } from '../../constants/matchSchema'
+import { EVENT_KEY } from '../../constants/archived/scoring'
+import { MATCH_DISPLAY_FIELDS } from '../../constants/matchDisplayConfig'
 import { getRowNumber } from '../../utils/frontend/scoutingMetrics'
+
+const COMPARE_FIELDS = MATCH_DISPLAY_FIELDS.filter(field => field.rankings).map(field => ({
+  id: field.label || field.key.replace(/\?$/, ''),
+  key: field.key,
+  type: field.type === 'bool' ? 'bool' : 'number',
+}))
 
 const SOURCE_OPTIONS = [
   { value: 'combined', label: 'Combined (Scouter + TBA)' },
@@ -41,7 +47,7 @@ const getSummaryNumericValue = (teamSummary, fieldName) => {
 const calculateNumberStats = (teamRows, fieldSpec) => {
   if (!fieldSpec) return null
   const values = teamRows
-    .map(row => getRowNumber(row, [fieldSpec.key, ...fieldSpec.aliases]))
+    .map(row => getRowNumber(row, [fieldSpec.key]))
     .filter(value => value != null)
 
   if (values.length === 0) return null
@@ -59,7 +65,7 @@ const calculateNumberStats = (teamRows, fieldSpec) => {
 const calculateBooleanPercentage = (teamRows, fieldSpec) => {
   if (!fieldSpec) return null
   const values = teamRows
-    .map(row => row?.[fieldSpec.key] ?? row?.[fieldSpec.aliases[0]])
+    .map(row => row?.[fieldSpec.key])
     .filter(value => value !== null && value !== undefined)
 
   if (values.length === 0) return null

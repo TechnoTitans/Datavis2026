@@ -9,7 +9,7 @@ import {
   Legend,
   ResponsiveContainer
 } from 'recharts'
-import { MAX_MATCHES, TEAM_COLORS } from '../../../constants/scoring'
+import { MAX_MATCHES, TEAM_COLORS } from '../../../constants/archived/scoring'
 
 /**
  * Base line chart component for team data

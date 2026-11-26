@@ -1,32 +1,21 @@
+import MatchFieldCells from '../components/MatchFieldCells'
+import { getMatchDisplayFields } from '../constants/matchDisplayConfig.js'
 import { useMemo, useState } from 'react'
 import TeamSelector from '../components/TeamSelector'
 import Loading from '../components/Loading'
 import { useTeamData, useQualData } from '../hooks/useScoutingData.js'
-import { useSelectedTeams } from '../hooks/usePreferences.js'
+import { useTeamSelection } from '../hooks/useTeamSelection.js'
 import {
-  DEFENSE_ACTIONS,
-  formatMatchLabel,
   formatNumber,
-  getDefenseActionValue,
-  getDefenseRatingValue,
-  getPenaltyValue,
   isEmptyDefenseText,
   mergeTeamLists,
-  noteText,
   orderedTeamIds,
   qualRowHasTeam,
   summarizeDefense,
   teamFromMatchRow,
 } from '../utils/frontend/scoutingMetrics'
 
-const handleTeamToggle = (setSelectedTeams) => (teamNumber) => {
-  const teamStr = String(teamNumber)
-  setSelectedTeams(prev => {
-    const current = Array.isArray(prev) ? prev.map(String) : []
-    if (current.includes(teamStr)) return current.filter(team => team !== teamStr)
-    return [...current, teamStr]
-  })
-}
+const DISPLAY_FIELDS = getMatchDisplayFields('defense')
 
 function DefenseAction({ action, binary }) {
   const rate = action.matches > 0 ? `${action.didCount}/${action.matches}` : '—'
@@ -107,47 +96,29 @@ function ScoutingDefenseCard({ team, rows }) {
               <table className="defense-raw-table">
                 <thead>
                   <tr>
-                    <th className="sticky-column">Match</th>
-                    <th>Scouter</th>
-                    {DEFENSE_ACTIONS.map(action => (
-                      <th key={action.key}>{action.label}</th>
+                    {DISPLAY_FIELDS.map(field => (
+                      <th key={field.key} className={field.className}>
+                        {field.label || field.key}
+                      </th>
                     ))}
-                    <th>Stars</th>
-                    <th>Penalties</th>
-                    <th>In avg</th>
-                    <th>Notes</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((row, idx) => {
                     const assessed = summary.assessedRows?.[idx]
                     const included = assessed?.included ?? inclusionById.get(row['Scouting ID']) ?? false
-                    const general = getDefenseRatingValue(row)
-                    const penalties = getPenaltyValue(row)
                     return (
                       <tr
                         key={row['Scouting ID'] || `${team}-${idx}`}
                         className={included ? 'defense-row-included' : 'defense-row-excluded'}
                         title={included ? 'Included in defense average' : 'Omitted from defense average: no checks and 0 stars'}
                       >
-                        <td className="sticky-column">{formatMatchLabel(row)}</td>
-                        <td>{row['Scouter Name'] || row._scouterName || '—'}</td>
-                        {DEFENSE_ACTIONS.map(action => {
-                          const value = getDefenseActionValue(row, action)
-                          return (
-                            <td key={action.key} className={value > 0 ? 'rating-hot' : ''}>
-                              {formatNumber(value, 0)}
-                            </td>
-                          )
-                        })}
-                        <td className={general > 0 ? 'rating-hot' : ''}>{formatNumber(general, 0)}</td>
-                        <td className={penalties ? 'rating-hot' : ''}>{penalties == null ? '—' : penalties ? 'Yes' : 'No'}</td>
-                        <td>
-                          <span className={included ? 'avg-chip avg-chip-on' : 'avg-chip avg-chip-off'}>
-                            {included ? 'Included' : 'Omitted'}
-                          </span>
-                        </td>
-                        <td className="wrap-cell">{noteText(row.Notes) || '—'}</td>
+                        <MatchFieldCells
+                          fields={DISPLAY_FIELDS}
+                          row={row}
+                          page="defense"
+                          included={included}
+                        />
                       </tr>
                     )
                   })}
@@ -211,20 +182,16 @@ function QualDefenseCard({ team, rows, hideEmpty }) {
 }
 
 function Defense() {
-  const [selectedTeams, setSelectedTeams] = useSelectedTeams('selectedTeamsDefense', [])
+  const { selectedTeams, toggleTeam, clearTeams } = useTeamSelection('selectedTeamsDefense')
   const [hideEmptyQual, setHideEmptyQual] = useState(true)
-  const safeSelected = useMemo(
-    () => (Array.isArray(selectedTeams) ? selectedTeams.map(String) : []),
-    [selectedTeams],
-  )
-  const { allTeams: matchTeams, matchRows, loading: matchLoading, error: matchError } = useTeamData(safeSelected, true)
+  const { allTeams: matchTeams, matchRows, loading: matchLoading, error: matchError } = useTeamData(selectedTeams, true)
   const { rows: qualRows, teams: qualTeams, loading: qualLoading, error: qualError } = useQualData()
 
   const allTeams = useMemo(
     () => mergeTeamLists(matchTeams, qualTeams),
     [matchTeams, qualTeams],
   )
-  const orderedTeams = useMemo(() => orderedTeamIds(safeSelected), [safeSelected])
+  const orderedTeams = useMemo(() => orderedTeamIds(selectedTeams), [selectedTeams])
 
   const matchRowsByTeam = useMemo(() => {
     const grouped = new Map(orderedTeams.map(team => [team, []]))
@@ -256,9 +223,9 @@ function Defense() {
 
       <TeamSelector
         allTeams={allTeams}
-        selectedTeams={safeSelected}
-        onTeamToggle={handleTeamToggle(setSelectedTeams)}
-        onClearAll={() => setSelectedTeams([])}
+        selectedTeams={selectedTeams}
+        onTeamToggle={toggleTeam}
+        onClearAll={clearTeams}
         title="Filter teams"
         showByDefault
       />

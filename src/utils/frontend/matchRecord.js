@@ -2,7 +2,6 @@ import {
   EVENT_CODE,
   MATCH_COLUMN_KEYS,
   MATCH_FIELDS,
-  MATCH_METADATA_FIELDS,
   QR_LINE_COUNT,
 } from '../../constants/matchSchema.js'
 
@@ -29,7 +28,7 @@ export const coerceValue = (type, raw) => {
 }
 
 export const parseMatchQr = (qrText) => {
-  const lines = String(qrText || '').split('\n').map(line => line.trim())
+  const lines = String(qrText || '').split(/\r?\n/)
   if (lines.length < QR_LINE_COUNT) {
     throw new Error(`QR data has ${lines.length} lines, expected ${QR_LINE_COUNT}`)
   }
@@ -48,26 +47,21 @@ export const parseMatchQr = (qrText) => {
   }
 
   MATCH_FIELDS.forEach((field, index) => {
-    data[field.key] = coerceValue(field.type, lines[2 + index])
+    // Notes is the final field and consumes the remainder of the payload.
+    const raw =
+      index === MATCH_FIELDS.length - 1
+        ? lines.slice(2 + index).join('\n')
+        : lines[2 + index].trim()
+    data[field.key] = coerceValue(field.type, raw)
   })
 
-  // New producers may append No Show after Notes; old payloads remain valid.
-  if (lines[QR_LINE_COUNT]) {
-    const flag = lines[QR_LINE_COUNT].toLowerCase()
-    if (!['true', 'false', '1', '0'].includes(flag)) throw new Error('Invalid No Show flag')
-    data['No Show'] = coerceValue('bool', flag)
-  }
   return data
 }
 
-export const pickMatchRecord = (row = {}) => {
+const pickMatchRecord = (row = {}) => {
   const record = {}
   for (const key of MATCH_COLUMN_KEYS) {
     if (row[key] !== undefined) record[key] = row[key]
-  }
-  for (const field of MATCH_METADATA_FIELDS) {
-    const source = [field.key, ...(field.aliases || [])].find(key => row[key] != null)
-    if (source) record[field.key] = coerceValue(field.type, row[source])
   }
   if (record['Use Data'] === undefined) record['Use Data'] = true
   return record
@@ -108,7 +102,7 @@ export const parseMatchNumber = (scoutingId) => {
   return 0
 }
 
-export const MATCH_POSITIONS = ['R1', 'R2', 'R3', 'B1', 'B2', 'B3']
+const MATCH_POSITIONS = ['R1', 'R2', 'R3', 'B1', 'B2', 'B3']
 
 export function findMissingMatches(rows) {
   let maxMatch = 0
