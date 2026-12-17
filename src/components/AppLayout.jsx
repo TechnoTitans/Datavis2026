@@ -1,15 +1,16 @@
+import { useTheme } from '../hooks/useTheme.js'
 import { NavLink, useLocation } from 'react-router-dom'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useDataSync } from '../hooks/useAppData.js'
 import { Moon, Sun } from 'lucide-react'
-import { getCurrentTheme, setThemePreference } from '../utils/frontend/theme'
+import { setThemePreference } from '../utils/frontend/theme'
 
 const navItems = [
-  { to: '/team-data', label: 'Data', title: 'Data' },
-  { to: '/shooter', label: 'Offense', title: 'Offense' },
+  { to: '/data', label: 'Data', title: 'Data' },
+  { to: '/offense', label: 'Offense', title: 'Offense' },
   { to: '/defense', label: 'Defense', title: 'Defense' },
-  { to: '/qual-data', label: 'Qual', title: 'Qual Data' },
-  { to: '/pit-scouting-data', label: 'Pit', title: 'Pit Scouting Data' },
+  { to: '/qual', label: 'Qual', title: 'Qual Data' },
+  { to: '/pit', label: 'Pit', title: 'Pit Scouting Data' },
   { to: '/rankings', label: 'Rankings', title: 'Rankings' },
   { to: '/upload', label: 'Upload', title: 'Upload' },
   { to: '/settings', label: 'Settings', title: 'Settings' },
@@ -31,25 +32,13 @@ function NavItem({ item, onNavigate, isOn }) {
 function AppLayout({ children }) {
   const { isOnline, pendingCount, syncing, syncNow, error } = useDataSync()
   const [menuOpen, setMenuOpen] = useState(false)
-  const [isDark, setIsDark] = useState(() => getCurrentTheme() === 'dark')
+  const isDark = useTheme() === 'dark'
   const location = useLocation()
 
   const isItemOn = (item) => {
-    if (item.to === '/team-data') {
-      return location.pathname === '/' || location.pathname === '/team-data'
-    }
     return location.pathname === item.to
   }
 
-  useEffect(() => {
-    const syncTheme = () => setIsDark(getCurrentTheme() === 'dark')
-    window.addEventListener('themechange', syncTheme)
-    window.addEventListener('storage', syncTheme)
-    return () => {
-      window.removeEventListener('themechange', syncTheme)
-      window.removeEventListener('storage', syncTheme)
-    }
-  }, [])
 
   const status = (
     <>
@@ -83,7 +72,7 @@ function AppLayout({ children }) {
       <header className="sticky top-0 z-40 flex justify-center px-3 pt-3">
         <div className="glass-nav flex w-max max-w-[calc(100vw-1.5rem)] items-center gap-0.5 rounded-full py-1 pl-3 pr-1.5">
           <NavLink
-            to="/"
+            to="/data"
             end
             onClick={() => setMenuOpen(false)}
             className="relative z-10 shrink-0 pr-2 text-[14px] font-semibold tracking-tight text-foreground"

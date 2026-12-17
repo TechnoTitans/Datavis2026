@@ -287,41 +287,6 @@
   color: rgba(24, 24, 27, 0.38);
 }
 
-.ferry-block {
-  display: grid;
-  gap: 0.55rem;
-}
-
-.ferry-list {
-  display: grid;
-  gap: 0.55rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ferry-list li {
-  display: grid;
-  gap: 0.2rem;
-  padding: 0.65rem 0.75rem;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(40, 32, 18, 0.08);
-}
-
-.ferry-match {
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: rgba(30, 27, 22, 0.6);
-}
-
-.keyword-mark {
-  background: rgba(250, 204, 21, 0.62);
-  color: inherit;
-  padding: 0 0.12em;
-  border-radius: 0.25rem;
-}
-
 .wrap-cell {
   white-space: pre-wrap;
   word-break: break-word;
@@ -380,16 +345,14 @@
 .dark .role-team-sub,
 .dark .stat-hint,
 .dark .stat-kicker,
-.dark .role-panel h5,
-.dark .ferry-match {
+.dark .role-panel h5 {
   color: rgba(203, 213, 225, 0.72);
 }
 
 .dark .role-team-card,
 .dark .role-panel,
 .dark .defense-general,
-.dark .stat-pill,
-.dark .ferry-list li {
+.dark .stat-pill {
   border-color: rgba(255, 255, 255, 0.08);
   background: rgba(28, 27, 24, 0.88);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
@@ -478,3 +441,11 @@
   color: #ffedd5;
 }
 
+
+/* Keep notes readable and let the existing table container scroll on small screens. */
+.offense-raw-table .wrap-cell {
+  min-width: 20rem;
+  width: 28rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -1,12 +1,10 @@
-import { useState, useRef, useEffect, useMemo } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useDataTable } from '../hooks/useAppData.js'
 import { subscribeData } from '../utils/backend/data/dataAccessor.js'
 import { listScans, saveScan, periodicUpload } from '../utils/backend/data/uploadQueue.js'
-import { readScanArchive } from '../utils/backend/indexedDB/matchStorage.js'
 import { canEditDatabase } from '../utils/frontend/permissions'
 import QrScanner from 'qr-scanner'
 import { approveUnconfirmedData, insertUnconfirmedData, rejectUnconfirmedData } from '../utils/backend/data/uploadQueue'
-import { scannedDataToCSV, mergeScanRows } from '../utils/frontend/csv.js'
 import { parseMatchQr, stripMatchMeta } from '../utils/frontend/matchRecord'
 import { MATCH_FIELDS } from '../constants/matchSchema'
 import { toast } from 'sonner'
@@ -15,19 +13,14 @@ function Upload() {
   const [isScanning, setIsScanning] = useState(false)
   const [parsedData, setParsedData] = useState(null)
   const [message, setMessage] = useState('')
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [isAuthenticated, setIsAuthenticated] = useState(canEditDatabase)
   const [manualInput, setManualInput] = useState('')
   const { rows: unconfirmedData, error: reviewError } = useDataTable('unconfirmed_data', isAuthenticated)
   const [pendingScans, setPendingScans] = useState([])
-  const [legacyScans, setLegacyScans] = useState([])
-  const localScannedCSV = useMemo(() => scannedDataToCSV(mergeScanRows(legacyScans, pendingScans.map(entry => entry.row))), [legacyScans, pendingScans])
   const videoRef = useRef(null)
   const qrScannerRef = useRef(null)
 
-
   useEffect(() => {
-    setIsAuthenticated(canEditDatabase())
-    
     const checkPermissions = () => {
       setIsAuthenticated(canEditDatabase())
     }
@@ -40,8 +33,8 @@ function Upload() {
     let active = true
     const load = async () => {
       try {
-        const [pending, archive] = await Promise.all([listScans(), readScanArchive()])
-        if (active) { setPendingScans(pending); setLegacyScans(archive) }
+        const pending = await listScans()
+        if (active) setPendingScans(pending)
       } catch (error) { if (active) setMessage(`Unable to read saved scans: ${error.message}`) }
     }
     void load()
@@ -72,21 +65,21 @@ function Upload() {
         qrScannerRef.current = null
       }
       
-      qrScannerRef.current = new QrScanner(
+      const createScanner = preferredCamera => new QrScanner(
         videoRef.current,
         result => {
-          parseQRData(result.data)
           stopScanning()
+          void parseQRData(result.data)
         },
         {
-          onDecodeError: () => {
-          },
-          preferredCamera: 'environment',
+          onDecodeError: () => {},
+          preferredCamera,
           highlightScanRegion: true,
           highlightCodeOutline: true,
           maxScansPerSecond: 5,
-        }
+        },
       )
+      qrScannerRef.current = createScanner('environment')
       
       try {
         await qrScannerRef.current.start()
@@ -95,22 +88,8 @@ function Upload() {
         if (startError.name === 'NotFoundError' || startError.name === 'OverconstrainedError') {
           qrScannerRef.current.destroy()
           
-          qrScannerRef.current = new QrScanner(
-            videoRef.current,
-            result => {
-              parseQRData(result.data)
-              stopScanning()
-            },
-            {
-              onDecodeError: () => {
-              },
-              preferredCamera: 'user',
-              highlightScanRegion: true,
-              highlightCodeOutline: true,
-              maxScansPerSecond: 5,
-            }
-          )
-          
+          qrScannerRef.current = createScanner('user')
+
           await qrScannerRef.current.start()
           setMessage('Scanning')
         } else {
@@ -192,7 +171,6 @@ function Upload() {
       const dataToInsert = stripMatchMeta(parsedData)
 
       const result = await insertUnconfirmedData(dataToInsert)
-      if (result?.error) throw result.error
 
       setMessage(result.queued ? 'Saved offline! Will sync when online.' : 'Data uploaded successfully to unconfirmed_data!')
       if (result.queued) {
@@ -212,7 +190,6 @@ function Upload() {
   const approveData = async (unconfirmedItem) => {
     try {
       const result = await approveUnconfirmedData(stripMatchMeta(unconfirmedItem))
-      if (result?.error) throw result.error
 
       setMessage(
         result.queued
@@ -235,7 +212,6 @@ function Upload() {
   const rejectData = async (unconfirmedItem) => {
     try {
       const result = await rejectUnconfirmedData(unconfirmedItem['Scouting ID'])
-      if (result?.error) throw result.error
 
       setMessage(
         result.queued
@@ -382,15 +358,6 @@ function Upload() {
             </div>
           )}
 
-          {localScannedCSV && (
-            <div className="scanned-csv-preview">
-              <h4>Local Scanned Data (CSV Format)</h4>
-              <p className="csv-info">Scans saved on this device, shown in CSV format.</p>
-              <pre className="csv-display">
-                {localScannedCSV}
-              </pre>
-            </div>
-          )}
         </div>
       )}
     </div>

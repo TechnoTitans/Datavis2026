@@ -138,17 +138,13 @@ function TeamCard({ team, row }) {
 }
 
 function PitScoutingData() {
-  const { rows: rows, loading: loading, error } = useDataTable('pit_scouting_data')
+  const { rows, loading, error } = useDataTable('pit_scouting_data')
   const [search, setSearch] = useState('')
   const { selectedTeams, toggleTeam, clearTeams, selectionLabel } = useTeamSelection()
 
-  const allTeams = useMemo(() => {
-    const seen = new Set()
-    return rows
-      .filter(r => r.team_number && !seen.has(r.team_number) && seen.add(r.team_number))
-      .map(r => r.team_number)
-      .sort((a, b) => Number(a) - Number(b))
-  }, [rows])
+  const allTeams = useMemo(() =>
+    [...new Set(rows.map(row => row.team_number).filter(Boolean))]
+      .sort((a, b) => Number(a) - Number(b)), [rows])
 
   const filteredTeams = useMemo(() => {
     const term = search.trim().toLowerCase()
@@ -210,8 +206,6 @@ function PitScoutingData() {
           </div>
         )}
       </div>
-
-      {error && <div className="page-error">{error}</div>}
 
       <div className="team-data-section">
         {selectedTeams.length === 0 ? (

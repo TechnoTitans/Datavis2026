@@ -2,7 +2,7 @@
 import { useMemo } from 'react'
 import { useDataTable } from './useAppData.js'
 import { parseTeamNumber, parseMatchNumber } from '../utils/frontend/matchRecord.js'
-import { teamsFromQualRow, toNumber } from '../utils/frontend/scoutingMetrics.js'
+import { teamsFromQualRow, toNumber, teamFromMatchRow } from '../utils/frontend/scoutingMetrics.js'
 
 export const useTeamData = (selectedTeams = [], useDataOnly = false) => {
   const { rows, loading, error, reload } = useDataTable('match_data')
@@ -33,4 +33,21 @@ export const useQualData = () => {
   }, [rows])
 
   return { rows, teams, loading, error }
+}
+
+/** Group each dataset once for the selected teams, preserving row order. */
+export function useRowsByTeam(matchRows, qualRows, teams) {
+  const matchRowsByTeam = useMemo(() => {
+    const grouped = new Map(teams.map(team => [team, []]))
+    for (const row of matchRows) grouped.get(teamFromMatchRow(row))?.push(row)
+    return grouped
+  }, [matchRows, teams])
+  const qualRowsByTeam = useMemo(() => {
+    const grouped = new Map(teams.map(team => [team, []]))
+    for (const row of qualRows) {
+      for (const team of new Set(teamsFromQualRow(row))) grouped.get(team)?.push(row)
+    }
+    return grouped
+  }, [qualRows, teams])
+  return { matchRowsByTeam, qualRowsByTeam }
 }

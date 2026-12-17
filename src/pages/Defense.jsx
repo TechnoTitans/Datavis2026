@@ -1,59 +1,23 @@
+import { getSummaryNotes } from '../utils/frontend/summaryKeywords.js'
+import Summary from '../components/Summary.jsx'
 import MatchFieldCells from '../components/MatchFieldCells'
-import { getMatchDisplayFields } from '../constants/matchDisplayConfig.js'
+import { getMatchDisplayFields, getSummaryItems, SUMMARY_KEYWORDS } from '../constants/matchDisplayConfig.js'
 import { useMemo, useState } from 'react'
 import TeamSelector from '../components/TeamSelector'
 import Loading from '../components/Loading'
-import { useTeamData, useQualData } from '../hooks/useScoutingData.js'
+import { useTeamData, useQualData, useRowsByTeam } from '../hooks/useScoutingData.js'
 import { useTeamSelection } from '../hooks/useTeamSelection.js'
 import {
-  formatNumber,
   isEmptyDefenseText,
   mergeTeamLists,
   orderedTeamIds,
-  qualRowHasTeam,
   summarizeDefense,
-  teamFromMatchRow,
 } from '../utils/frontend/scoutingMetrics'
 
 const DISPLAY_FIELDS = getMatchDisplayFields('defense')
 
-function DefenseAction({ action, binary }) {
-  const rate = action.matches > 0 ? `${action.didCount}/${action.matches}` : '—'
-  const percent = action.matches > 0 ? `${formatNumber((action.didCount / action.matches) * 100, 0)}%` : null
-  const detail = !action.does
-    ? 'never'
-    : binary
-      ? percent
-      : `avg ${formatNumber(action.average)}`
-  return (
-    <div
-      className={`defense-flag ${action.does ? 'defense-flag-on' : 'defense-flag-off'}`}
-      title={action.does
-        ? `${action.label} in ${rate} matches${binary ? ` (${percent})` : `. Average ${formatNumber(action.average)}`}.`
-        : `No ${action.label.toLowerCase()} marked as done.`}
-    >
-      <span className="defense-flag-mark" aria-hidden="true">{action.does ? '✓' : '–'}</span>
-      <span className="defense-flag-copy">
-        <span className="defense-flag-name">{action.label}</span>
-        <span className="defense-flag-meta">{rate} · {detail}</span>
-      </span>
-    </div>
-  )
-}
-
-function ScoutingDefenseCard({ team, rows }) {
+function ScoutingDefenseCard({ team, rows, qualRows, qualLoading }) {
   const summary = useMemo(() => summarizeDefense(rows), [rows])
-  const scale = summary.scale || 5
-  const generalPercent = summary.generalAverage == null
-    ? 0
-    : Math.max(0, Math.min(100, (summary.generalAverage / scale) * 100))
-  const inclusionById = useMemo(() => {
-    const map = new Map()
-    for (const entry of summary.assessedRows || []) {
-      if (entry.id != null) map.set(entry.id, entry.included)
-    }
-    return map
-  }, [summary.assessedRows])
 
   return (
     <article className="role-team-card">
@@ -62,34 +26,19 @@ function ScoutingDefenseCard({ team, rows }) {
         <p className="role-team-sub">{summary.matchCount} scouted match{summary.matchCount === 1 ? '' : 'es'}</p>
       </div>
 
+      <Summary
+        label={`Defense summary for team ${team}`}
+        items={rows.length ? getSummaryItems('defense', summary) : []}
+        keywords={SUMMARY_KEYWORDS.defense}
+        notes={getSummaryNotes(rows, qualRows)}
+        team={team}
+        keywordsLoading={qualLoading}
+      />
+
       {rows.length === 0 ? (
         <p>No scouting defense data for this team.</p>
       ) : (
         <>
-          <div className="defense-general">
-            <div>
-              <p className="stat-kicker">General defense rating</p>
-              <p className="stat-value">
-                {formatNumber(summary.generalAverage)}
-                <span className="stat-suffix"> / {scale}</span>
-              </p>
-            </div>
-            <div className="stat-bar" aria-hidden="true">
-              <span style={{ width: `${generalPercent}%` }} />
-            </div>
-            <p className="stat-hint">
-              Average Defense Rating from {summary.includedCount} match{summary.includedCount === 1 ? '' : 'es'} where they played defense
-              {summary.excludedCount > 0 ? ` · ${summary.excludedCount} with no checks and 0 stars omitted` : ''}.
-              Highlighted rows in the table are included.
-            </p>
-          </div>
-
-          <div className="defense-flag-grid" role="list" aria-label={`Defense actions for team ${team}`}>
-            {summary.actions.map(action => (
-              <DefenseAction key={action.key} action={action} binary={summary.binary} />
-            ))}
-            <DefenseAction action={summary.penalties} binary />
-          </div>
 
           <div className="team-data-table-container">
             <div className="table-wrapper">
@@ -105,8 +54,7 @@ function ScoutingDefenseCard({ team, rows }) {
                 </thead>
                 <tbody>
                   {rows.map((row, idx) => {
-                    const assessed = summary.assessedRows?.[idx]
-                    const included = assessed?.included ?? inclusionById.get(row['Scouting ID']) ?? false
+                    const included = summary.assessedRows[idx].included
                     return (
                       <tr
                         key={row['Scouting ID'] || `${team}-${idx}`}
@@ -193,24 +141,7 @@ function Defense() {
   )
   const orderedTeams = useMemo(() => orderedTeamIds(selectedTeams), [selectedTeams])
 
-  const matchRowsByTeam = useMemo(() => {
-    const grouped = new Map(orderedTeams.map(team => [team, []]))
-    for (const row of matchRows || []) {
-      const team = teamFromMatchRow(row)
-      if (grouped.has(team)) grouped.get(team).push(row)
-    }
-    return grouped
-  }, [matchRows, orderedTeams])
-
-  const qualRowsByTeam = useMemo(() => {
-    const grouped = new Map(orderedTeams.map(team => [team, []]))
-    for (const row of qualRows || []) {
-      for (const team of orderedTeams) {
-        if (qualRowHasTeam(row, team)) grouped.get(team).push(row)
-      }
-    }
-    return grouped
-  }, [qualRows, orderedTeams])
+  const { matchRowsByTeam, qualRowsByTeam } = useRowsByTeam(matchRows, qualRows, orderedTeams)
 
   return (
     <div className="role-page">
@@ -243,7 +174,7 @@ function Defense() {
             ) : (
               <div className="role-team-grid">
                 {orderedTeams.map(team => (
-                  <ScoutingDefenseCard key={`scout-${team}`} team={team} rows={matchRowsByTeam.get(team) || []} />
+                  <ScoutingDefenseCard key={`scout-${team}`} team={team} rows={matchRowsByTeam.get(team) || []} qualRows={qualRowsByTeam.get(team) || []} qualLoading={qualLoading} />
                 ))}
               </div>
             )}

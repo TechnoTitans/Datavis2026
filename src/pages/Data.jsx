@@ -14,29 +14,17 @@ function Data() {
   const { allTeams, matchRows, loading, error } = useTeamData(selectedTeams, false)
 
   const handleUseDataChange = async (scoutingId, checked) => {
-    console.log('handleUseDataChange called:', { scoutingId, checked })
     try {
       await executeWithPermission(async () => {
-        console.log('Permission granted, updating database (or queueing if offline)...')
         const result = await updateMatchUseData({ scoutingId, value: checked })
-        if (result?.error) {
-          console.error('Error updating Use Data:', result.error)
-          toast.error('Could not update "Use Data".')
-          return
-        }
-
-
-
         if (result.queued) {
-          console.log('Update queued for later sync')
           toast.message('Saved offline', { description: 'Change queued and will sync when online.' })
         } else {
-          console.log('Database updated successfully')
           toast.success('Saved', { description: '"Use Data" updated.' })
         }
       })
     } catch (error) {
-      console.log('Permission denied or error:', error.message)
+      toast.error('Could not update "Use Data".', { description: error.message })
     }
   }
 
@@ -102,11 +90,7 @@ function Data() {
                             </td>
                             <td>{noShowStatus(row) == null ? 'Unknown' : noShowStatus(row) ? 'Yes' : 'No'}</td>
                             {visibleCols.map(col => {
-                              let val = row[col]
-                              if (typeof val === 'boolean' || val === null) {
-                                val = String(val)
-                              }
-                              const displayVal = String(val)
+                              const displayVal = String(row[col])
                               return (
                                 <td key={col} title={displayVal}>
                                   {displayVal}

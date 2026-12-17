@@ -1,9 +1,11 @@
 import { parseMatchNumber, parseTeamNumber } from './matchRecord.js'
-import { CYCLE_COLUMNS, DEFENSE_ACTIONS, DEFENSE_RATING_COLUMNS, PENALTY_COLUMNS } from '../../constants/matchDisplayConfig.js'
-
-export { DEFENSE_ACTIONS } from '../../constants/matchDisplayConfig.js'
-
-const TIER_COLUMNS = ['Tier']
+// Game-specific summaries use stored schema fields, independently of table visibility.
+const DEFENSE_ACTIONS = [
+  { key: 'pin', columns: ['Pins'] },
+  { key: 'steal', columns: ['Steals'] },
+  { key: 'block', columns: ['Blocks'] },
+  { key: 'ram', columns: ['Rams'] },
+]
 
 const TIER_RANGES = {
   1: [0, 20],
@@ -50,12 +52,12 @@ export const getRowNumber = (row, columns) => {
   return null
 }
 
-export const getDefenseActionValue = (row, action) => getRowNumber(row, action.columns)
+const getDefenseActionValue = (row, action) => getRowNumber(row, action.columns)
 
-export const getDefenseRatingValue = (row) => getRowNumber(row, DEFENSE_RATING_COLUMNS)
+const getDefenseRatingValue = (row) => toNumber(row?.['Defense Rating'])
 
-export const getPenaltyValue = (row) => {
-  const parsed = getRowNumber(row, PENALTY_COLUMNS)
+const getPenaltyValue = (row) => {
+  const parsed = toNumber(row?.['Penalties?'])
   if (parsed == null) return null
   return parsed > 0
 }
@@ -93,13 +95,8 @@ export const formatRange = (range, digits = 1) => {
 
 // Reads a tier (1, 2, or 3) from a row. Accepts "2", "T2", "Tier 2".
 const parseTier = (row) => {
-  for (const column of TIER_COLUMNS) {
-    const value = row?.[column]
-    if (value == null) continue
-    const match = String(value).match(/^\s*(?:tier|t)?\s*([123])\s*$/i)
-    if (match) return Number(match[1])
-  }
-  return null
+  const match = String(row?.Tier ?? '').match(/^\s*(?:tier|t)?\s*([123])\s*$/i)
+  return match ? Number(match[1]) : null
 }
 
 // cycles 5, tier 2 -> { low: 105, high: 200 }
@@ -142,7 +139,6 @@ export const teamsFromQualRow = (row) => {
   return String(row?.teams || '')
     .trim()
     .split(/\s+/)
-    .map(team => team.trim())
     .filter(Boolean)
 }
 
@@ -164,82 +160,6 @@ export const isEmptyDefenseText = (value) => {
   return EMPTY_DEFENSE_VALUES.has(normalized)
 }
 
-const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
-const textMatchesKeyword = (text, keyword) => {
-  const raw = String(keyword || '').trim()
-  if (!raw) return false
-  const haystack = String(text || '')
-  if (!haystack) return false
-
-  if (raw.toLowerCase() === 'ferry') {
-    return /\bferr(?:y|ies|ying)\b/i.test(haystack)
-  }
-
-  return new RegExp(escapeRegExp(raw), 'i').test(haystack)
-}
-
-const lineMatchesKeywordForTeam = (line, keyword, team) => {
-  if (!textMatchesKeyword(line, keyword)) return false
-  const numbers = String(line).match(/\b\d{2,5}\b/g) || []
-  if (numbers.length === 0) return true
-  return numbers.includes(String(team))
-}
-
-export const extractKeywordLinesForTeam = (text, keyword, team) => {
-  return String(text || '')
-    .split(/\r?\n/)
-    .filter(line => lineMatchesKeywordForTeam(line, keyword, team))
-    .join('\n')
-    .trim()
-}
-
-const textMatchesKeywordForTeam = (text, keyword, team) => {
-  return extractKeywordLinesForTeam(text, keyword, team).length > 0
-}
-
-const qualRowMatchesKeyword = (row, keyword, team) => {
-  const fields = [row?.defense, row?.strategies, row?.misc]
-  if (team == null || String(team).trim() === '') {
-    return fields.some(field => textMatchesKeyword(field, keyword))
-  }
-  return fields.some(field => textMatchesKeywordForTeam(field, keyword, team))
-}
-
-export const splitKeywordMatches = (text, keyword) => {
-  const source = String(text || '')
-  const raw = String(keyword || '').trim()
-  if (!source || !raw) return source ? [{ text: source, match: false }] : []
-
-  const splitter = raw.toLowerCase() === 'ferry'
-    ? /(\bferr(?:y|ies|ying)\b)/gi
-    : new RegExp(`(${escapeRegExp(raw)})`, 'gi')
-  const isKeywordPiece = (part) => (
-    raw.toLowerCase() === 'ferry'
-      ? /^(?:ferr(?:y|ies|ying))$/i.test(part)
-      : part.toLowerCase() === raw.toLowerCase()
-  )
-
-  const parts = source.split(splitter)
-  if (parts.length === 1) return [{ text: source, match: false }]
-
-  return parts.filter(Boolean).map(part => ({
-    text: part,
-    match: isKeywordPiece(part),
-  }))
-}
-
-const getShotRaw = (row) => {
-  for (const column of CYCLE_COLUMNS) {
-    const candidate = row?.[column]
-    if (candidate == null) continue
-    const text = String(candidate).trim()
-    if (!text || text.toLowerCase() === 'null') continue
-    return candidate
-  }
-  return null
-}
-
 const parseCoordinates = (raw) => {
   if (raw == null) return []
   const text = String(raw).trim()
@@ -252,7 +172,7 @@ const parseCoordinates = (raw) => {
     .map(part => {
       const match = part.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/)
       if (!match) return null
-      return { x: Number(match[1]), y: Number(match[2]), raw: part }
+      return { x: Number(match[1]), y: Number(match[2]) }
     })
     .filter(Boolean)
 }
@@ -267,7 +187,7 @@ const looksLikeLocationMap = (coords) => {
 const isTruthyFlag = (value) => value === true || value === 'true' || value === 1 || value === '1'
 
 export const parseCycleAndFuel = (row) => {
-  const raw = getShotRaw(row)
+  const raw = row?.['Cycle Count']
   const coords = parseCoordinates(raw)
   const numericOnly = raw != null && coords.length === 0 ? toNumber(raw) : null
   const paintedLocationMap = looksLikeLocationMap(coords)
@@ -312,7 +232,6 @@ export const summarizeDefense = (teamRows) => {
       ...action,
       matches: values.length,
       didCount: didValues.length,
-      does: didValues.length > 0,
       average: mean(values),
       max: values.length ? Math.max(...values) : null,
     }
@@ -322,21 +241,15 @@ export const summarizeDefense = (teamRows) => {
   const penaltyDidCount = penaltyValues.filter(Boolean).length
   const penalties = {
     key: 'penalties',
-    label: 'Penalties',
     matches: penaltyValues.length,
     didCount: penaltyDidCount,
-    does: penaltyDidCount > 0,
-    average: penaltyValues.length ? penaltyDidCount / penaltyValues.length : null,
-    max: penaltyDidCount > 0 ? 1 : 0,
   }
 
   const assessedRows = rows.map(row => {
     const included = didPlayDefense(row)
     return {
-      id: row?.['Scouting ID'] ?? null,
       included,
       rating: matchDefenseRating(row),
-      penalties: getPenaltyValue(row),
     }
   })
 
@@ -362,19 +275,15 @@ export const summarizeDefense = (teamRows) => {
   }
 }
 
-export const summarizeShooter = (teamRows, qualRows = [], keyword = 'ferry', team = '') => {
+export const summarizeShooter = (teamRows) => {
   const rows = Array.isArray(teamRows) ? teamRows : []
   const parsedRows = rows.map(row => ({
     row,
     matchLabel: formatMatchLabel(row),
-    notes: noteText(row?.Notes),
     metrics: parseCycleAndFuel(row),
   }))
 
-  const ferryNotes = parsedRows.filter(entry => textMatchesKeyword(entry.notes, keyword))
-  const ferryQual = (qualRows || []).filter(row => qualRowMatchesKeyword(row, keyword, team))
   const shoots = parsedRows.some(entry => entry.metrics.shoots)
-  const ferries = ferryNotes.length > 0 || ferryQual.length > 0
 
   const cycleAvg = mean(parsedRows.map(entry => entry.metrics.cycleCount))
   // Average of the per-row ranges (lows and highs averaged separately)
@@ -382,19 +291,10 @@ export const summarizeShooter = (teamRows, qualRows = [], keyword = 'ferry', tea
   const tierAvg = mean(parsedRows.map(entry => entry.metrics.tier))
   const fuelRange = averageRange(parsedRows.map(entry => entry.metrics.fuelRange))
 
-  let role = 'neither'
-  if (shoots && ferries) role = 'both'
-  else if (shoots) role = 'shoot'
-  else if (ferries) role = 'ferry'
-
   return {
     matchCount: rows.length,
     parsedRows,
-    ferryNotes,
-    ferryQual,
     shoots,
-    ferries,
-    role,
     cycleAvg,
     tierAvg,
     fuelRange,

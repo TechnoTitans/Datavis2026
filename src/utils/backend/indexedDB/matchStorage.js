@@ -47,10 +47,3 @@ export function createIndexedDBStorage(databaseName = 'datavis_match_accessor') 
     save: (key, snapshot, signal) => transact(key, snapshot, signal),
   }
 }
-
-
-/** Read any scan history already archived by earlier versions; never migrate or upload it. */
-export async function readScanArchive() {
-  const key = `${import.meta.env.VITE_SUPABASE_URL || 'default'}:legacy-migration:archive`
-  return (await createIndexedDBStorage().load(key))?.rows || []
-}

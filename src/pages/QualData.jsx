@@ -4,18 +4,17 @@ import { useTeamData } from '../hooks/useScoutingData.js'
 import { useTeamSelection } from '../hooks/useTeamSelection.js'
 import TeamSelector from '../components/TeamSelector'
 import Loading from '../components/Loading'
+import { qualRowHasTeam } from '../utils/frontend/scoutingMetrics.js'
 
 function QualData() {
   const { selectedTeams, toggleTeam, clearTeams, selectionLabel } =
     useTeamSelection('selectedTeamsQualData')
   const { allTeams } = useTeamData(selectedTeams, false)
-  const { rows: qualRows, loading: loading, error } = useDataTable('qual_data')
+  const { rows: qualRows, loading, error } = useDataTable('qual_data')
   const [matchFilter, setMatchFilter] = useState('')
 
-
-
   const filteredRows = useMemo(() => {
-    if (!selectedTeams || selectedTeams.length === 0) return []
+    if (selectedTeams.length === 0) return []
 
     const matchTerm = String(matchFilter || '').trim().toLowerCase()
 
@@ -23,8 +22,7 @@ function QualData() {
       if (!row?.teams) return false
 
       // Team matching (teams column contains space-separated team numbers)
-      const teams = String(row.teams).trim().split(/\s+/)
-      const matchesTeam = selectedTeams.some(team => teams.includes(team))
+      const matchesTeam = selectedTeams.some(team => qualRowHasTeam(row, team))
       if (!matchesTeam) return false
 
       // Optional match filtering (partial match)
@@ -73,10 +71,7 @@ function QualData() {
         ) : (
           <div className="team-data-container">
             {selectedTeams.map(team => {
-              const teamRows = filteredRows.filter(row => {
-                const teams = String(row.teams || '').trim().split(/\s+/)
-                return teams.includes(team)
-              })
+              const teamRows = filteredRows.filter(row => qualRowHasTeam(row, team))
 
               if (teamRows.length === 0) return null
 

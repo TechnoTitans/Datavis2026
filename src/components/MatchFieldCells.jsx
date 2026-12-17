@@ -5,12 +5,11 @@ import {
   formatRange,
   noteText,
   parseCycleAndFuel,
-  splitKeywordMatches,
   toNumber,
 } from '../utils/frontend/scoutingMetrics.js'
 
 /** Render the configured match-table columns in declaration order. */
-export default function MatchFieldCells({ row, fields, page, keyword, included }) {
+export default function MatchFieldCells({ row, fields, page, included }) {
   if (!fields.length) return null
   const displayRow = fields.some(field => field.calculate) ? withCalculatedMatchFields(row) : row
   const context = { metrics: parseCycleAndFuel(row), matchLabel: formatMatchLabel(row), included }
@@ -29,15 +28,7 @@ export default function MatchFieldCells({ row, fields, page, keyword, included }
     } else if (field.format === 'notes') {
       const text = noteText(raw)
       value = text
-        ? splitKeywordMatches(text, keyword).map((part, index) =>
-            part.match ? (
-              <mark key={index} className="keyword-mark">
-                {part.text}
-              </mark>
-            ) : (
-              part.text
-            ),
-          )
+        ? text
         : page === 'offense' && context.metrics.paintedLocationMap
           ? 'Shooting zone mapped'
           : '—'

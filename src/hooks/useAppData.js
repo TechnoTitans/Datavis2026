@@ -36,7 +36,6 @@ export function useDataSync() {
   const syncNow = useCallback(async () => {
     setSyncing(true)
     try {
-
       const run = uploader.periodicUpload({ onError: error => setError(error.message) })
       const result = await run.ready
       setError(result.errors.length ? `${result.errors.length} upload(s) remain pending: ${result.errors[0].message}` : null)
@@ -52,7 +51,6 @@ export function useDataSync() {
     }).catch(report)
     const start = async () => {
       try {
-
         if (!active) return
         const updateRun = periodicUpdate({ onError: report })
         const uploadRun = uploader.periodicUpload({ onError: report })

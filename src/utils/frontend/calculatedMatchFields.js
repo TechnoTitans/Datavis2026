@@ -11,7 +11,7 @@ export function withCalculatedMatchFields(row, fields = CALCULATED_MATCH_FIELDS)
   for (const field of MATCH_DISPLAY_FIELDS) {
     if (field.type === 'int' || field.type === 'bool') {
       const value =
-        field.role === 'cycles' ? parseCycleAndFuel(row).cycleCount : getRowNumber(row, [field.key])
+        field.key === 'Cycle Count' ? parseCycleAndFuel(row).cycleCount : getRowNumber(row, [field.key])
       inputs[field.key] = field.type === 'bool' && value != null ? value > 0 : value
     }
   }

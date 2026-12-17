@@ -1,25 +1,28 @@
 import {
   CALCULATED_MATCH_FIELDS,
   MATCH_DISPLAY_FIELDS,
+  getMatchDisplayFields,
 } from '../../constants/matchDisplayConfig.js'
 import { withCalculatedMatchFields } from './calculatedMatchFields.js'
 import { getRowNumber, parseCycleAndFuel, teamFromMatchRow } from './scoutingMetrics.js'
 
+const rankingOrder = new Map(getMatchDisplayFields('rankings').map((field, index) => [field.key, index]))
+
 export const getRankingFields = (calculatedFields = CALCULATED_MATCH_FIELDS) =>
   [...MATCH_DISPLAY_FIELDS, ...calculatedFields].filter(
-    field => field.rankings && ['int', 'number', 'bool'].includes(field.type),
+    field => field.rankings === true && ['int', 'number', 'bool'].includes(field.type),
+  ).sort((a, b) =>
+    (rankingOrder.get(a.key) ?? Infinity) - (rankingOrder.get(b.key) ?? Infinity),
   )
 
 export const RANKING_FIELDS = getRankingFields()
 
-export const DEFAULT_RANKING_FIELD =
-  RANKING_FIELDS.find(field => field.role === 'cycles')?.key ?? RANKING_FIELDS[0]?.key
+export const DEFAULT_RANKING_FIELD = RANKING_FIELDS[0]?.key
 
-// Keep applicable saved sort preferences from the previous rankings page.
+// Use the default when the saved sort field is no longer available.
 export function resolveRankingSort(sortBy) {
   if (sortBy === 'teamNumber' || RANKING_FIELDS.some(field => field.key === sortBy)) return sortBy
-  const role = { avgCycles: 'cycles', avgDefenseAbility: 'defense-rating' }[sortBy]
-  return RANKING_FIELDS.find(field => field.role === role && role)?.key ?? DEFAULT_RANKING_FIELD
+  return DEFAULT_RANKING_FIELD
 }
 
 export function calculateTeamRankings(
@@ -41,7 +44,7 @@ export function calculateTeamRankings(
     const calculatedRow = withCalculatedMatchFields(row, calculatedFields)
     for (const field of fields) {
       const raw =
-        field.role === 'cycles'
+        field.key === 'Cycle Count'
           ? parseCycleAndFuel(row).cycleCount
           : getRowNumber(calculatedRow, [field.key])
       const value = field.type === 'bool' ? Number(raw > 0) : (raw ?? 0)

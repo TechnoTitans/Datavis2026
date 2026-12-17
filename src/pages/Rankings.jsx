@@ -31,10 +31,6 @@ function Rankings() {
     'selectedTeamsRankings',
     allTeams,
   )
-  const columns = [
-    ...RANKING_FIELDS.filter(field => field.key === sortBy),
-    ...RANKING_FIELDS.filter(field => field.key !== sortBy),
-  ]
   const sortedTeams = teamStats
     .filter(team => selectedTeams.includes(String(team.teamNumber)))
     .sort((a, b) => {
@@ -54,7 +50,7 @@ function Rankings() {
 
   const handleTeamClick = (teamNumber) => {
     localStorage.setItem('selectedTeamsAnalysis', JSON.stringify([String(teamNumber)]))
-    navigate('/team-data')
+    navigate('/data')
   }
 
   const getSortIcon = (stat) => (sortBy !== stat ? '↕️' : sortOrder === 'desc' ? '↓' : '↑')
@@ -106,7 +102,7 @@ function Rankings() {
                 <th onClick={() => handleSort('teamNumber')} className="sortable">
                   Team {getSortIcon('teamNumber')}
                 </th>
-                {columns.map(field => (
+                {RANKING_FIELDS.map(field => (
                   <th
                     key={field.key}
                     onClick={() => handleSort(field.key)} className={`sortable${sortBy === field.key ? ' rankings-current-sort-header' : ''}`}
@@ -129,12 +125,12 @@ function Rankings() {
                   >
                     <strong>{team.teamNumber}</strong>
                   </td>
-                  {columns.map(field => (
+                  {RANKING_FIELDS.map(field => (
                     <td
                       key={field.key}
                       className={sortBy === field.key ? 'rankings-current-sort-cell' : undefined}
                     >
-                      {sortBy === field.key || field.role === 'cycles' ? (
+                      {sortBy === field.key ? (
                         <strong>{formatValue(team, field)}</strong>
                       ) : (
                         formatValue(team, field)

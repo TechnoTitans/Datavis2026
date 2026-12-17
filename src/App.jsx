@@ -12,22 +12,24 @@ import Rankings from './pages/Rankings'
 import Upload from './pages/Upload'
 import Defense from './pages/Defense'
 import Offense from './pages/Offense'
+import DevTestingPage from './pages/devTestingPage.jsx'
 
 function App() {
   return (
     <BrowserRouter>
       <AppLayout>
         <Routes>
-          <Route path="/" element={<Data />} />
-          <Route path="/team-data" element={<Data />} />
-          <Route path="/qual-data" element={<QualData />} />
-          <Route path="/pit-scouting-data" element={<PitScoutingData />} />
+          <Route path="/" element={<Navigate to="/data" replace />} />
+          <Route path="/data" element={<Data />} />
+          <Route path="/qual" element={<QualData />} />
+          <Route path="/pit" element={<PitScoutingData />} />
           <Route path="/defense" element={<Defense />} />
-          <Route path="/shooter" element={<Offense />} />
+          <Route path="/offense" element={<Offense />} />
           <Route path="/rankings" element={<Rankings />} />
           <Route path="/upload" element={<Upload />} />
           <Route path="/settings" element={<Settings />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="/devTestingPage" element={<DevTestingPage />} />
+          <Route path="*" element={<Navigate to="/data" replace />} />
         </Routes>
       </AppLayout>
     </BrowserRouter>

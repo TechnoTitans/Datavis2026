@@ -67,12 +67,7 @@ const pickMatchRecord = (row = {}) => {
   return record
 }
 
-export const getCsvHeaders = () => [...MATCH_COLUMN_KEYS]
-
-export const stripMatchMeta = (row = {}) => {
-  const { _teamNumber, _matchNumber, ...rest } = row
-  return pickMatchRecord(rest)
-}
+export const stripMatchMeta = pickMatchRecord
 
 /**
  * Parses team number from scouting ID

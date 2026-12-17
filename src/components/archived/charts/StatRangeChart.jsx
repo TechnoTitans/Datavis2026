@@ -1,4 +1,4 @@
-function StatRangeChart({ data, fieldName }) {
+function StatRangeChart({ data }) {
   if (!data || data.length === 0) {
     return <p className="no-table-data">No data available</p>
   }

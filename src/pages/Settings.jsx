@@ -1,3 +1,4 @@
+import { useTheme } from '../hooks/useTheme.js'
 import { useState, useEffect } from 'react'
 import { useDataTable } from '../hooks/useAppData.js'
 import { displayLastUpdated, periodicUpdate } from '../utils/backend/data/dataSync.js'
@@ -5,27 +6,20 @@ import '../styles/settings.css'
 import '../styles/tables.css'
 import { updateMatchUseData } from '../utils/backend/data/uploadQueue'
 import { toast } from 'sonner'
-import { getCurrentTheme, setThemePreference } from '../utils/frontend/theme'
+import { setThemePreference } from '../utils/frontend/theme'
 
 function Settings() {
   const [databaseEditingPerms, setDatabaseEditingPerms] = useState(() => {
     return localStorage.getItem('databaseEditingPerms') === 'true'
   })
-  const [useAutoData, setUseAutoData] = useState(() => {
-    return localStorage.getItem('useAutoData') === 'true'
-  })
-  const [isDarkMode, setIsDarkMode] = useState(() => getCurrentTheme() === 'dark')
+  const isDarkMode = useTheme() === 'dark'
   const [showPasswordModal, setShowPasswordModal] = useState(false)
   const [passwordInput, setPasswordInput] = useState('')
-  const [pendingToggleValue, setPendingToggleValue] = useState(false)
   const { rows, loading, error } = useDataTable('match_data')
   const unusedMatches = rows.filter(row => row['Use Data'] === false || row['Use Data'] === 'false')
   const [updated, setUpdated] = useState('Not updated yet')
 
-  const ADMIN_PASSWORD = '0' // haha hardcoded password
-  // its ridiculously hard to hide it well
-  // jiayu is too lazy
-  // rls is too hard
+  const ADMIN_PASSWORD = '0'
 
   useEffect(() => {
     let active = true
@@ -33,23 +27,9 @@ function Settings() {
     return () => { active = false }
   }, [rows])
 
-  useEffect(() => {
-    const syncTheme = () => {
-      setIsDarkMode(getCurrentTheme() === 'dark')
-    }
-
-    window.addEventListener('themechange', syncTheme)
-    window.addEventListener('storage', syncTheme)
-
-    return () => {
-      window.removeEventListener('themechange', syncTheme)
-      window.removeEventListener('storage', syncTheme)
-    }
-  }, [])
 
   const handleToggleAttempt = (checked) => {
     if (checked && !databaseEditingPerms) {
-      setPendingToggleValue(checked)
       setShowPasswordModal(true)
     } else {
       setDatabaseEditingPerms(checked)
@@ -57,20 +37,14 @@ function Settings() {
     }
   }
 
-  const handleAutoDataToggle = (checked) => {
-    setUseAutoData(checked)
-    localStorage.setItem('useAutoData', checked.toString())
-  }
-
   const handleDarkModeToggle = (checked) => {
     setThemePreference(checked ? 'dark' : 'light')
-    setIsDarkMode(checked)
   }
 
   const handlePasswordSubmit = () => {
     if (passwordInput === ADMIN_PASSWORD) {
-      setDatabaseEditingPerms(pendingToggleValue)
-      localStorage.setItem('databaseEditingPerms', pendingToggleValue.toString())
+      setDatabaseEditingPerms(true)
+      localStorage.setItem('databaseEditingPerms', 'true')
       setShowPasswordModal(false)
       setPasswordInput('')
       toast.success('Enabled', { description: 'Database editing permissions enabled.' })
@@ -83,7 +57,6 @@ function Settings() {
   const handlePasswordCancel = () => {
     setShowPasswordModal(false)
     setPasswordInput('')
-    setPendingToggleValue(false)
   }
 
   const handleUseDataToggle = async (scoutingId, newValue) => {
@@ -94,7 +67,6 @@ function Settings() {
 
     try {
       const result = await updateMatchUseData({ scoutingId, value: newValue })
-      if (result?.error) throw result.error
 
       if (result.queued) {
         toast.message(newValue ? 'Match enabled (offline)' : 'Match disabled (offline)', {
@@ -159,25 +131,6 @@ function Settings() {
         </div>
       </div>
 
-      <div className="settings-section">
-        <div className="setting-item">
-          <label className="switch-label">
-            <span>Use Auto Data In Calculations</span>
-            <div className="switch">
-              <input
-                type="checkbox"
-                checked={useAutoData}
-                onChange={(e) => handleAutoDataToggle(e.target.checked)}
-              />
-              <span className="slider"></span>
-            </div>
-          </label>
-          <p className="setting-description">
-            When enabled, includes auto data in averages and totals. Not implemented yet. If you see this message, remind Jiayu to make it.
-          </p>
-        </div>
-      </div>
-
       {/* Password Modal */}
       {showPasswordModal && (
         <div className="modal-overlay">
@@ -190,7 +143,7 @@ function Settings() {
               onChange={(e) => setPasswordInput(e.target.value)}
               placeholder="Enter admin password"
               className="password-input"
-              onKeyPress={(e) => e.key === 'Enter' && handlePasswordSubmit()}
+              onKeyDown={(e) => e.key === 'Enter' && handlePasswordSubmit()}
             />
             <div className="modal-buttons">
               <button onClick={handlePasswordSubmit} className="btn-confirm">
@@ -239,7 +192,7 @@ function Settings() {
                       <td>
                         <input
                           type="checkbox"
-                          checked={!!row['Use Data']}
+                          checked={row['Use Data'] === true || row['Use Data'] === 'true'}
                           onChange={e => handleUseDataToggle(row["Scouting ID"], e.target.checked)}
                           disabled={!databaseEditingPerms}
                         />
@@ -248,11 +201,7 @@ function Settings() {
                       {Object.keys(unusedMatches[0])
                         .filter(col => col !== 'Use Data')
                         .map(col => {
-                          let val = row[col];
-                          if (typeof val === 'boolean' || val === null) {
-                            val = String(val);
-                          }
-                          const displayVal = String(val);
+                          const displayVal = String(row[col])
                           return (
                             <td 
                               key={col} 
